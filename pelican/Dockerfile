@@ -15,7 +15,7 @@ COPY main.go ./
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
 	go build -trimpath -ldflags="-s -w" -o /out/pelican-registry-agent .
 
-FROM ghcr.io/pelican-dev/panel:latest
+FROM ghcr.io/pelican/panel:latest
 
 LABEL maintainer="chilla55" \
 	org.opencontainers.image.title="Pelican Panel" \
