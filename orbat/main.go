@@ -281,6 +281,10 @@ func registerWithProxy() error {
 }
 
 func enterProxyMaintenance() error {
+	if getEnv("ENABLE_REGISTRY", "true") != "true" {
+		return nil
+	}
+
 	if registryClientV2 == nil {
 		return fmt.Errorf("registry client not connected")
 	}
@@ -290,6 +294,10 @@ func enterProxyMaintenance() error {
 }
 
 func exitProxyMaintenance() error {
+	if getEnv("ENABLE_REGISTRY", "true") != "true" {
+		return nil
+	}
+
 	if registryClientV2 == nil {
 		return fmt.Errorf("registry client not connected")
 	}
@@ -712,21 +720,26 @@ func run() int {
 	// left the container down and the maintenance page never had a chance
 	// to serve. Instead, try a few times and continue even if registration
 	// cannot be established.
-	log("PRIORITY: Registering with proxy (non-fatal)...")
-	maxRetries := 3
 	registered := false
-	for i := 0; i < maxRetries; i++ {
-		if err := registerWithProxy(); err != nil {
-			log("Registration attempt %d/%d failed: %v", i+1, maxRetries, err)
-			time.Sleep(2 * time.Second)
-			continue
+	if getEnv("ENABLE_REGISTRY", "true") == "true" {
+		log("PRIORITY: Registering with proxy (non-fatal)...")
+		maxRetries := 3
+		for i := 0; i < maxRetries; i++ {
+			if err := registerWithProxy(); err != nil {
+				log("Registration attempt %d/%d failed: %v", i+1, maxRetries, err)
+				time.Sleep(2 * time.Second)
+				continue
+			}
+			registered = true
+			log("Successfully registered with proxy")
+			break
 		}
-		registered = true
-		log("Successfully registered with proxy")
-		break
-	}
-	if !registered {
-		log("WARNING: Failed to register with proxy after %d attempts, continuing without registry", maxRetries)
+		if !registered {
+			log("WARNING: Failed to register with proxy after %d attempts, continuing without registry", maxRetries)
+		}
+
+	} else {
+		log("Proxy registry integration disabled")
 	}
 
 	// If registration succeeded, enter proxy maintenance so the proxy routes
