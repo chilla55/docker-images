@@ -277,7 +277,7 @@ func (s *Server) Start(ctx context.Context, httpAddr, httpsAddr string) error {
 	// Start HTTP/3 server
 	go func() {
 		log.Info().Str("addr", httpsAddr).Msg("Starting HTTP/3 server")
-		if err := s.http3Server.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
+		if err := s.http3Server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Error().Err(err).Msg("HTTP/3 server error")
 		}
 	}()
