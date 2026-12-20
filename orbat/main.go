@@ -281,7 +281,7 @@ func registerWithProxy() error {
 }
 
 func enterProxyMaintenance() error {
-	if registryClientV2 == nil {
+	if getEnv("ENABLE_REGISTRY", "true") != "true" {
 		return nil
 	}
 
@@ -294,7 +294,7 @@ func enterProxyMaintenance() error {
 }
 
 func exitProxyMaintenance() error {
-	if registryClientV2 == nil {
+	if getEnv("ENABLE_REGISTRY", "true") != "true" {
 		return nil
 	}
 
