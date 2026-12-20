@@ -8,6 +8,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -1153,6 +1154,35 @@ func (r *RegistryV2) handleConfigValidateV2(conn net.Conn, sessionID SessionID) 
 	conn.Write([]byte("OK\n"))
 }
 
+// buildHealthURL appends a health endpoint to the backend base path.
+// Leading slashes in the endpoint are optional; its query replaces the backend query.
+func buildHealthURL(backendURL, healthPath string) (string, error) {
+	base, err := url.Parse(backendURL)
+	if err != nil {
+		return "", err
+	}
+	if (base.Scheme != "http" && base.Scheme != "https") || base.Hostname() == "" {
+		return "", fmt.Errorf("invalid HTTP backend URL")
+	}
+	endpoint, err := url.Parse("/" + strings.TrimLeft(healthPath, "/"))
+	if err != nil {
+		return "", err
+	}
+	if endpoint.Fragment != "" || endpoint.RawFragment != "" {
+		return "", fmt.Errorf("health endpoint must not contain a fragment")
+	}
+	// Join escaped paths, not whole URLs; never allow the endpoint to replace the host.
+	escaped := strings.TrimRight(base.EscapedPath(), "/") + "/" + strings.TrimLeft(endpoint.EscapedPath(), "/")
+	decoded, err := url.PathUnescape(escaped)
+	if err != nil {
+		return "", err
+	}
+	base.Path, base.RawPath = decoded, escaped
+	base.RawQuery, base.ForceQuery = endpoint.RawQuery, endpoint.ForceQuery
+	base.Fragment, base.RawFragment = "", ""
+	return base.String(), nil
+}
+
 func (r *RegistryV2) handleConfigApplyV2(conn net.Conn, sessionID SessionID) {
 	r.mu.RLock()
 	svc, exists := r.services[sessionID]
@@ -1174,11 +1204,25 @@ func (r *RegistryV2) handleConfigApplyV2(conn net.Conn, sessionID SessionID) {
 		}
 	}
 
+	// Validate all health URLs before applying any staged routes.
+	healthURLs := make(map[RouteID]string)
+	for routeID, route := range svc.stagedRoutes {
+		if hc, found := svc.stagedHealth[routeID]; found {
+			healthURL, err := buildHealthURL(route.BackendURL, hc.Path)
+			if err != nil {
+				svc.mu.Unlock()
+				conn.Write([]byte(fmt.Sprintf("ERROR|route %s health check: %s\n", routeID, err)))
+				return
+			}
+			healthURLs[routeID] = healthURL
+		}
+	}
+
 	// Apply routes
 	for routeID, route := range svc.stagedRoutes {
-		opts := svc.stagedOptions
-		if opts == nil {
-			opts = make(map[string]interface{})
+		opts := make(map[string]interface{}, len(svc.stagedOptions))
+		for key, value := range svc.stagedOptions {
+			opts[key] = value
 		}
 
 		// Include health check and rate limit in options
@@ -1209,15 +1253,7 @@ func (r *RegistryV2) handleConfigApplyV2(conn net.Conn, sessionID SessionID) {
 
 		// Register health check if configured
 		if hc, found := svc.stagedHealth[routeID]; found && r.healthChecker != nil {
-			healthURL := route.BackendURL
-			if !strings.HasSuffix(healthURL, "/") && !strings.HasPrefix(hc.Path, "/") {
-				healthURL += "/"
-			}
-			if strings.HasPrefix(hc.Path, "/") {
-				healthURL += hc.Path[1:]
-			} else {
-				healthURL += hc.Path
-			}
+			healthURL := healthURLs[routeID]
 			r.healthChecker.AddService(string(routeID), healthURL, hc.Interval, hc.Timeout, 200)
 			log.Printf("[registry-v2] Health check registered for %s: %s", routeID, healthURL)
 		}

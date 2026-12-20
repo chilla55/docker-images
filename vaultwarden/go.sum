@@ -1,2 +1,4 @@
 github.com/chilla55/registry-client/v2 v2.2.1 h1:zh319y8jLypyHwGCh91rJ5zeZ1TIYfrSOIDLp7IHsjQ=
 github.com/chilla55/registry-client/v2 v2.2.1/go.mod h1:OpYB/SfmX2pHOZOyQfs2PuzS2Rt0XcsQQJy75usjBqk=
+github.com/chilla55/registry-client/v2 v2.3.0 h1:4o7eJXGdG7D4jz91v7E/ut04bU+WzilXELDg/KEhkFY=
+github.com/chilla55/registry-client/v2 v2.3.0/go.mod h1:OpYB/SfmX2pHOZOyQfs2PuzS2Rt0XcsQQJy75usjBqk=
