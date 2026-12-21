@@ -1,0 +1,16 @@
+services:
+  discord-bot:
+    build: .
+    image: sixmd-discord-bot:local
+    env_file: .env
+    restart: unless-stopped
+    stop_grace_period: 45s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    volumes:
+      - bot-state:/app/state
+
+volumes:
+  bot-state:

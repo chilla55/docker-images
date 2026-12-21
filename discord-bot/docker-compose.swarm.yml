@@ -1,0 +1,53 @@
+version: "3.8"
+services:
+  discord-bot:
+    image: ${DISCORD_BOT_IMAGE:-ghcr.io/chilla55/discord-bot:latest}
+    secrets:
+      - source: platform_api_url
+        target: PLATFORM_API_URL
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: platform_api_key
+        target: PLATFORM_API_KEY
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: discord_bot_token
+        target: DISCORD_BOT_TOKEN
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+      - source: discord_outage_alert_user_id
+        target: DISCORD_OUTAGE_ALERT_USER_ID
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
+    read_only: true
+    stop_grace_period: 45s
+    volumes:
+      - bot-state:/app/state
+      - type: tmpfs
+        target: /tmp
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.discord-bot == true
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+
+volumes:
+  bot-state:
+
+secrets:
+  platform_api_url:
+    external: true
+  platform_api_key:
+    external: true
+  discord_bot_token:
+    external: true
+  discord_outage_alert_user_id:
+    external: true
