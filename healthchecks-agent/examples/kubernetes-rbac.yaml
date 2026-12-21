@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: healthchecks-agent
+  namespace: healthchecks
+---
+# Access only to the monitoring operator deployment, not Secrets or other resources.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: healthchecks-agent-deployment-reader
+  namespace: monitoring
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["monitoring-kube-prometheus-operator"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: healthchecks-agent-deployment-reader
+  namespace: monitoring
+subjects:
+  - kind: ServiceAccount
+    name: healthchecks-agent
+    namespace: healthchecks
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: healthchecks-agent-deployment-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: healthchecks-agent-api-readiness
+rules:
+  - nonResourceURLs: ["/readyz"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: healthchecks-agent-api-readiness
+subjects:
+  - kind: ServiceAccount
+    name: healthchecks-agent
+    namespace: healthchecks
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: healthchecks-agent-api-readiness

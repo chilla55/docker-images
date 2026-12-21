@@ -1,0 +1,6 @@
+*
+!go.mod
+!VERSION
+!*.go
+!examples/
+!examples/*.json

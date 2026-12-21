@@ -1,0 +1,4 @@
+/healthchecks-agent
+/dist/
+/config.json
+*.url

@@ -1,0 +1,14 @@
+{
+  "mode": "kubernetes",
+  "metrics_listen": ":8080",
+  "checks": [
+    {"name":"agent", "type":"heartbeat", "ping_url_file":"/run/secrets/healthchecks/agent"},
+    {"name":"prometheus", "type":"http", "url":"http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/query?query=vector%281%29", "json_equals":{"/status":"success","/data/result/0/value/1":"1"}, "ping_url_file":"/run/secrets/healthchecks/prometheus"},
+    {"name":"alertmanager", "type":"http", "url":"http://monitoring-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093/-/ready", "ping_url_file":"/run/secrets/healthchecks/alertmanager"},
+    {"name":"grafana", "type":"http", "url":"http://monitoring-grafana.monitoring.svc.cluster.local/api/health", "json_equals":{"/database":"ok"}, "ping_url_file":"/run/secrets/healthchecks/grafana"},
+    {"name":"prometheus-operator", "type":"kubernetes-deployment", "url":"https://kubernetes.default.svc/apis/apps/v1/namespaces/monitoring/deployments/monitoring-kube-prometheus-operator", "token_file":"/var/run/secrets/kubernetes.io/serviceaccount/token", "ca_file":"/var/run/secrets/kubernetes.io/serviceaccount/ca.crt", "ping_url_file":"/run/secrets/healthchecks/prometheus-operator"},
+    {"name":"kube-state-metrics", "type":"http", "url":"http://monitoring-kube-state-metrics.monitoring.svc.cluster.local:8080/metrics", "ping_url_file":"/run/secrets/healthchecks/kube-state-metrics"},
+    {"name":"coredns", "type":"dns", "host":"kubernetes.default.svc.cluster.local.", "ping_url_file":"/run/secrets/healthchecks/coredns"},
+    {"name":"kubernetes-api", "type":"http", "url":"https://kubernetes.default.svc/readyz", "token_file":"/var/run/secrets/kubernetes.io/serviceaccount/token", "ca_file":"/var/run/secrets/kubernetes.io/serviceaccount/ca.crt", "ping_url_file":"/run/secrets/healthchecks/kubernetes-api"}
+  ]
+}

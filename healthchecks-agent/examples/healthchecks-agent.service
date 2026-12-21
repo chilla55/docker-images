@@ -1,0 +1,30 @@
+[Unit]
+Description=Infrastructure Healthchecks Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=healthchecks-agent
+Group=healthchecks-agent
+ExecStart=/usr/local/bin/healthchecks-agent -config /etc/healthchecks-agent/config.json
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+ReadWritePaths=/var/lib/node_exporter/textfile_collector
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

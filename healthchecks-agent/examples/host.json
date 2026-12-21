@@ -1,0 +1,10 @@
+{
+  "mode": "host",
+  "textfile": "/var/lib/node_exporter/textfile_collector/healthchecks-agent.prom",
+  "checks": [
+    {"name":"host-heartbeat", "type":"heartbeat", "ping_url_file":"/etc/healthchecks-agent/secrets/host-heartbeat.url"},
+    {"name":"k3s", "type":"systemd", "unit":"k3s.service"},
+    {"name":"wireguard-cluster", "type":"interface", "interface":"wg-cluster"},
+    {"name":"storagebox", "type":"mount", "mountpoint":"/mnt/storagebox", "fs_types":["cifs","smb3"]}
+  ]
+}

@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: healthchecks-agent
+  namespace: healthchecks
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: healthchecks-agent
+  template:
+    metadata:
+      labels:
+        app: healthchecks-agent
+    spec:
+      serviceAccountName: healthchecks-agent
+      automountServiceAccountToken: true
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          # Pin to the tested image digest in the actual GitOps repository.
+          image: ghcr.io/chilla55/healthchecks-agent:0.1.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: metrics
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /etc/healthchecks-agent
+              readOnly: true
+            - name: pings
+              mountPath: /run/secrets/healthchecks
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: healthchecks-agent-config
+        - name: pings
+          secret:
+            secretName: healthchecks-agent-pings
+            defaultMode: 0440
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: healthchecks-agent
+  namespace: healthchecks
+  labels:
+    app: healthchecks-agent
+spec:
+  type: ClusterIP
+  selector:
+    app: healthchecks-agent
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: metrics
